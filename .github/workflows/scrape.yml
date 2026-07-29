@@ -7,10 +7,19 @@ on:
         description: "escopo (brasil | nordeste | jp_recife)"
         default: "brasil"
       max_pages:
-        description: "páginas por fragmento (calibração: use 3-5)"
-        default: "100"
-  schedule:
-    - cron: "0 8 * * 1"   # toda segunda 08:00 UTC
+        description: "páginas por fragmento (calibração: 3-5 | produção: 100)"
+        default: "3"
+
+  # Cron DESLIGADO até a 1ª calibração — sem isso o scan nacional dispararia
+  # sozinho na segunda seguinte, com os parâmetros de URL ainda por confirmar.
+  # Para religar:
+  #   1. confirme PARAM_SORT_LOWEST / PARAM_ONLY_PRIVATE em olx_fipe_pipeline.py
+  #      copiando a URL do OLX no navegador com "Menor Preço" + "Particular";
+  #   2. rode um workflow_dispatch com max_pages: 3 e confira o CSV do artifact
+  #      (se vier loja no meio do ranking, os parâmetros estão errados);
+  #   3. descomente as duas linhas abaixo.
+  # schedule:
+  #   - cron: "0 8 * * 1"   # toda segunda 08:00 UTC
 
 permissions:
   contents: write

@@ -18,7 +18,14 @@ Saída: `olx_fipe.db` (SQLite, com histórico de preço) + `olx_fipe_ranked.csv/
 `.github/workflows/scrape.yml` roda **um job por UF** (matrix, paralelo, dentro do
 limite de 6h), sobe cada shard como artifact, e um job `merge` junta tudo, recalcula
 score global e **commita** `data/olx_fipe_ranked.csv/.parquet` + o `.db` mestre.
-Dispare manual (Actions > Run workflow) ou espere o cron de segunda.
+Dispare manual em **Actions > OLX x FIPE scan > Run workflow**.
+
+> **O cron semanal está desligado de propósito.** Ligado, o scan nacional
+> dispararia sozinho na segunda seguinte com os parâmetros de URL ainda por
+> confirmar — 27 UFs × 100 páginas gastando Actions em cima de dado possivelmente
+> errado. Faça a calibração abaixo e só então descomente o bloco `schedule:`
+> no workflow. Por isso o `max_pages` do disparo manual vem com default `3`:
+> suba para `100` quando o CSV de calibração estiver limpo.
 
 ## AJUSTES obrigatórios na 1ª execução (marcados no código com `# >>> AJUSTE`)
 - `PARAM_SORT_LOWEST` / `PARAM_ONLY_PRIVATE`: confirme copiando a URL no navegador
