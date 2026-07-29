@@ -1,0 +1,71 @@
+name: OLX x FIPE scan
+
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "escopo (brasil | nordeste | jp_recife)"
+        default: "brasil"
+      max_pages:
+        description: "páginas por fragmento (calibração: use 3-5)"
+        default: "100"
+  schedule:
+    - cron: "0 8 * * 1"   # toda segunda 08:00 UTC
+
+permissions:
+  contents: write
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350          # < limite de 6h do Actions
+    strategy:
+      fail-fast: false            # uma UF falhar não derruba as outras
+      max-parallel: 6             # educado com o OLX; suba com cautela
+      matrix:
+        uf: [ac, al, am, ap, ba, ce, df, es, go, ma, mg, ms, mt, pa, pb,
+             pe, pi, pr, rj, rn, ro, rr, rs, sc, se, sp, to]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - name: scan UF ${{ matrix.uf }}
+        run: |
+          python olx_fipe_pipeline.py \
+            --scope ${{ github.event.inputs.scope || 'brasil' }} \
+            --uf ${{ matrix.uf }} \
+            --db shard_${{ matrix.uf }}.db \
+            --max-pages ${{ github.event.inputs.max_pages || 100 }} \
+            --export-prefix ranked_${{ matrix.uf }} -v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.uf }}
+          path: |
+            shard_${{ matrix.uf }}.db
+            ranked_${{ matrix.uf }}.csv
+
+  merge:
+    needs: scrape
+    if: always()                  # junta o que chegou, mesmo com UFs falhas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { path: shards }
+      - name: merge nacional
+        run: python merge_shards.py
+      - name: commit resultado
+        run: |
+          git config user.name "olx-bot"
+          git config user.email "bot@users.noreply.github.com"
+          mkdir -p data
+          mv olx_fipe_master.db data/ 2>/dev/null || true
+          mv olx_fipe_ranked.csv data/ 2>/dev/null || true
+          mv olx_fipe_ranked.parquet data/ 2>/dev/null || true
+          git add data/
+          git commit -m "scan $(date -u +%FT%TZ)" || echo "sem mudanças"
+          git push

@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# artefatos de execução local — o workflow só versiona o que cai em data/
+*.db
+*.csv
+*.parquet
+shards/
+shard_*.db
+ranked_*.csv
+
+# resultado publicado pelo job de merge
+!data/*.db
+!data/*.csv
+!data/*.parquet
+
+# Claude Code (config local da máquina)
+.claude/settings.local.json
+
+# SO / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
