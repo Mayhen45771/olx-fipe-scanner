@@ -595,7 +595,8 @@ def iter_fragments(scope: str, ufs: Optional[list[str]]):
                 yield (f"{uf}:{br}", uf, build_fragment_url(uf, brand=br))
 
 def collect_fragment(http: HttpClient, store: Store, key: str, uf: str,
-                     base: str, max_pages: int, only_private: bool) -> tuple[int, int]:
+                     base: str, max_pages: int,
+                     only_private: bool) -> tuple[int, int, list[Ad]]:
     seen_local, new_ads = set(), []
     last_page = 0
     for page in range(1, min(max_pages, OLX_PAGE_CAP) + 1):
@@ -612,7 +613,7 @@ def collect_fragment(http: HttpClient, store: Store, key: str, uf: str,
         new_ads.extend(fresh)
         if not fresh:      # fim da lista (ou página vazia): para o fragmento
             break
-    return len(new_ads), last_page, new_ads  # type: ignore
+    return len(new_ads), last_page, new_ads
 
 def run(scope: str, ufs, db_path: str, max_pages: int, only_private: bool,
         dry_fipe: bool, export_prefix: str):
@@ -657,9 +658,8 @@ def run(scope: str, ufs, db_path: str, max_pages: int, only_private: bool,
     # scoring com mediana de mercado calculada sobre TUDO que temos
     LOG.info("calculando mediana de mercado e score...")
     market = store.market_median()
-    for (ad_id,) in list(store.conn.execute("SELECT ad_id FROM ads")):
-        row = store.conn.execute("SELECT * FROM ads WHERE ad_id=?", (ad_id,)).fetchone()
-        cols = [d[0] for d in store.conn.execute("SELECT * FROM ads LIMIT 1").description]
+    cols = [c[0] for c in store.conn.execute("SELECT * FROM ads LIMIT 1").description]
+    for row in list(store.conn.execute("SELECT * FROM ads")):
         d = dict(zip(cols, row))
         ad = Ad(ad_id=d["ad_id"], region=d["region"], uf=d["uf"], title=d["title"],
                 price=d["price"], old_price=d["old_price"], year=d["year"],
